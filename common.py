@@ -46,76 +46,87 @@ def render_poster(title: str, body: str, path: Path, accent="#245b8f"):
 
 
 def render_news_poster(data: dict, photo_bytes: bytes | None, path: Path):
-    'Render the fixed Daily GK 12 PM editorial-news master template.'
+    """Render the approved Daily GK 1080x1350 news poster layout."""
     import base64
     from html import escape
 
     category = str(data.get("category", "Polity/Law")).strip().lower()
     themes = {
-        "economy": ("#102b46", "#e7a52d", "#f5f0e4", "#c98b23"),
-        "economy/trade": ("#102b46", "#e7a52d", "#f5f0e4", "#c98b23"),
-        "banking": ("#073f45", "#d6ad36", "#f2f5ed", "#b78b1f"),
-        "banking/rbi": ("#073f45", "#d6ad36", "#f2f5ed", "#b78b1f"),
-        "polity/law": ("#243b59", "#d8a83e", "#f7f2e8", "#a63843"),
-        "polity": ("#243b59", "#d8a83e", "#f7f2e8", "#a63843"),
-        "law": ("#243b59", "#d8a83e", "#f7f2e8", "#a63843"),
-        "international relations": ("#172b40", "#c5a35a", "#f2f0e7", "#78815c"),
-        "ir/wars": ("#172b40", "#c5a35a", "#f2f0e7", "#78815c"),
-        "science & technology": ("#101f42", "#f0a52b", "#edf4f5", "#29a9c4"),
-        "science": ("#101f42", "#f0a52b", "#edf4f5", "#29a9c4"),
-        "environment": ("#183f32", "#e0b34e", "#f1f0df", "#9b7b35"),
-        "art/culture/history": ("#59432e", "#d1a45b", "#f3ecdf", "#9a7043"),
-        "history": ("#59432e", "#d1a45b", "#f3ecdf", "#9a7043"),
+        "economy": ("#082b4c", "#ffd12f", "#b50d18", "#0e4d7c"),
+        "economy/trade": ("#082b4c", "#ffd12f", "#b50d18", "#0e4d7c"),
+        "banking": ("#073e45", "#f4c542", "#a70f1b", "#126b70"),
+        "banking/rbi": ("#073e45", "#f4c542", "#a70f1b", "#126b70"),
+        "polity/law": ("#092d55", "#ffd12f", "#b20e19", "#155b91"),
+        "polity": ("#092d55", "#ffd12f", "#b20e19", "#155b91"),
+        "law": ("#092d55", "#ffd12f", "#b20e19", "#155b91"),
+        "international relations": ("#102c49", "#e9c36a", "#a70f1b", "#315e78"),
+        "science & technology": ("#061e48", "#ffca28", "#b20e19", "#087eaa"),
+        "science": ("#061e48", "#ffca28", "#b20e19", "#087eaa"),
+        "environment": ("#123d32", "#e9c84b", "#a70f1b", "#39805a"),
+        "art/culture/history": ("#503820", "#e8c06a", "#a70f1b", "#956b39"),
+        "history": ("#503820", "#e8c06a", "#a70f1b", "#956b39"),
     }
-    bg, gold, paper, accent = next((v for k,v in themes.items() if k in category), themes["polity/law"])
-    title = escape(str(data.get("title", "Current Affairs")))
-    subject = escape(str(data.get("subject", "UPSC • SSC • APPSC")))
-    summary = escape(str(data.get("summary", "")))
-    points = data.get("key_points") or [str(data.get("body", ""))]
-    points_html = "".join(f'<li>{escape(str(x))}</li>' for x in points if str(x).strip())
-    steps = data.get("visual_steps") or ["ISSUE", "KEY PROVISION", "EXAM RELEVANCE"]
-    steps = [str(x) for x in steps[:3]]
-    while len(steps) < 3: steps.append("KEY FACT")
-    steps_html = "".join(f'<div class="step"><span>{i+1:02d}</span><b>{escape(x)}</b></div>' for i,x in enumerate(steps))
-    capsule_label = escape(str(data.get("capsule_label", "EXAM FOCUS")))
-    capsule_value = escape(str(data.get("capsule_value", "Important facts for competitive exams")))
-    photo = ""
+    bg, gold, red, accent = next((v for k, v in themes.items() if k in category), themes["polity/law"])
+    esc = lambda x: escape(str(x or ""))
+    title = esc(data.get("title", "Current Affairs"))
+    subject = esc(data.get("subject", "UPSC / SSC / APPSC"))
+    summary = esc(data.get("summary", "WHO: Not specified  |  WHAT: See key points  |  WHEN: Not specified  |  WHERE: Not specified"))
+    points = [str(x).strip() for x in (data.get("key_points") or []) if str(x).strip()]
+    if not points:
+        points = [str(data.get("body", "Read the source for key details."))]
+    points = points[:5]
+    points_html = "".join(f'<li><span class="bullet">◆</span><span>{esc(x)}</span></li>' for x in points)
+    steps = [str(x).strip() for x in (data.get("visual_steps") or []) if str(x).strip()][:3]
+    while len(steps) < 3:
+        steps.append(["BACKGROUND", "KEY ACTION", "OUTCOME / IMPACT"][len(steps)])
+    step_html = "".join(f'<div class="step"><span class="stepno">0{i+1}</span><b>{esc(x)}</b></div>' for i, x in enumerate(steps))
+    capsule_label = esc(data.get("capsule_label", "EXAM FOCUS"))
+    capsule_value = esc(data.get("capsule_value", "Key facts from the source"))
     if photo_bytes:
-        photo = "data:image/jpeg;base64," + base64.b64encode(photo_bytes).decode("ascii")
-    photo_html = f'<img class="photo" src="{photo}" />' if photo else '<div class="photo-fallback">DAILY CURRENT AFFAIRS<br><span>NEWS BRIEFING</span></div>'
+        photo_uri = "data:image/jpeg;base64," + base64.b64encode(photo_bytes).decode("ascii")
+        hero_visual = f'<img class="hero-photo" src="{photo_uri}" />'
+    else:
+        hero_visual = '<div class="hero-fallback"><div class="orbit">✦</div><strong>DAILY CURRENT AFFAIRS</strong><span>TOPIC VISUAL</span></div>'
+
     page = f'''<!doctype html><html><head><meta charset="utf-8"><style>
     *{{box-sizing:border-box}} @page{{size:1080px 1350px;margin:0}}
-    body{{margin:0;width:1080px;height:1350px;background:{bg};color:#fff;font-family:Arial,Helvetica,sans-serif}}
-    .outer{{height:100%;padding:46px 58px 34px;display:flex;flex-direction:column;gap:18px;position:relative;overflow:hidden}}
-    .top{{display:flex;justify-content:center;align-items:center}}
-    .pill{{border:2px solid {gold};border-radius:30px;padding:10px 28px;color:{gold};font-size:22px;font-weight:800;letter-spacing:2px}}
-    .hero{{display:grid;grid-template-columns:1fr 330px;gap:28px;align-items:center;min-height:275px}}
-    .eyebrow{{font-size:22px;letter-spacing:4px;color:{gold};font-weight:800;margin-bottom:18px}}
-    h1{{font-size:58px;line-height:1.04;margin:0;color:#fff;font-weight:900;letter-spacing:-1px}}
-    .photo{{width:330px;height:245px;object-fit:cover;border-radius:20px;border:3px solid {gold}}}
-    .photo-fallback{{width:330px;height:245px;border:2px solid {gold};border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:{gold};font-size:22px;font-weight:900;letter-spacing:2px;text-align:center}}
-    .photo-fallback span{{font-size:16px;margin-top:10px;color:#fff}}
-    .summary{{font-size:27px;line-height:1.25;color:{paper};font-weight:600;border-left:6px solid {gold};padding:2px 0 2px 20px}}
-    .visual{{display:flex;align-items:center;justify-content:center;gap:16px;padding:10px 0 4px}}
-    .step{{flex:1;min-height:92px;display:flex;align-items:center;gap:12px;border-bottom:3px solid {gold};padding:10px 8px}}
-    .step span{{font-size:20px;color:{gold};font-weight:900}}
-    .step b{{font-size:21px;line-height:1.12;color:#fff;text-transform:uppercase}}
-    .arrow{{font-size:28px;color:{gold};font-weight:bold}}
-    .keycard{{background:rgba(255,255,255,.94);color:#182333;border-radius:22px;padding:22px 30px 20px;flex:1;min-height:0;overflow:hidden}}
-    .keyhead{{font-size:22px;font-weight:900;letter-spacing:2px;color:{accent};margin-bottom:12px}}
-    ul{{margin:0;padding-left:25px;display:flex;flex-direction:column;gap:9px}}
-    li{{font-size:25px;line-height:1.19;padding-left:3px}}
-    .capsule{{align-self:center;max-width:100%;border:2px solid {gold};border-radius:24px;padding:11px 24px;text-align:center;color:#fff;font-size:20px;line-height:1.2}}
-    .capsule b{{color:{gold};letter-spacing:1px}}
-    footer{{font-size:20px;letter-spacing:1px;color:#e5dfd1;text-align:center;border-top:1px solid rgba(255,255,255,.3);padding-top:14px}}
-    </style></head><body><main class="outer">
-      <div class="top"><div class="pill">{subject}</div></div>
-      <section class="hero"><div><div class="eyebrow">DAILY CURRENT AFFAIRS</div><h1>{title}</h1></div>{photo_html}</section>
+    html,body{{margin:0;width:1080px;height:1350px;overflow:hidden}}
+    body{{font-family:Arial,Helvetica,sans-serif;background:{bg};color:#fff}}
+    .poster{{height:1350px;width:1080px;padding:22px 34px 18px;display:flex;flex-direction:column;gap:13px;overflow:hidden;position:relative;background:radial-gradient(ellipse at 50% 30%,{accent} 0%,{bg} 72%)}}
+    .header{{height:54px;display:flex;justify-content:center;align-items:center;position:relative;flex:none}}
+    .header:before,.header:after{{content:"";height:4px;width:135px;background:{gold};position:absolute;top:25px}}
+    .header:before{{left:105px}} .header:after{{right:105px}}
+    .pill{{z-index:1;background:#07315c;border:2px solid {gold};border-radius:30px;padding:9px 30px;font-size:25px;font-weight:900;letter-spacing:1px;box-shadow:0 5px 12px #00172b88}}
+    .hero{{height:380px;position:relative;flex:none;border-radius:22px;overflow:hidden;border:2px solid #ffffff30;background:#082746}}
+    .hero-photo{{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(1.08)}}
+    .hero:after{{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#00172bdc 0%,#00172b99 50%,#00172b22 100%),linear-gradient(0deg,#00172b88,transparent 60%)}}
+    .hero-fallback{{height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;color:{gold};gap:12px;background:linear-gradient(135deg,{accent},{bg})}}
+    .hero-fallback .orbit{{font-size:90px}} .hero-fallback strong{{font-size:28px}} .hero-fallback span{{font-size:18px;letter-spacing:4px;color:white}}
+    .headline{{position:absolute;z-index:2;left:28px;right:28px;bottom:23px;text-shadow:0 4px 8px #000;}}
+    .eyebrow{{font-size:19px;letter-spacing:4px;font-weight:900;color:{gold};margin-bottom:8px}}
+    h1{{font-size:61px;line-height:1.0;margin:0;font-weight:950;letter-spacing:-1.2px;max-height:150px;overflow:hidden}}
+    .summary{{min-height:82px;max-height:94px;flex:none;border-radius:48px;background:linear-gradient(180deg,#ffe66b,#ffc928);color:#101c2a;border:2px solid #fff1a6;box-shadow:0 5px 12px #00172b66;padding:12px 22px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:23px;line-height:1.18;font-weight:800;overflow:hidden}}
+    .diagram{{height:118px;flex:none;display:flex;align-items:stretch;gap:12px;padding:3px 4px}}
+    .step{{flex:1;min-width:0;border:1px solid #ffffff45;border-bottom:5px solid {gold};border-radius:13px;background:#ffffff12;padding:12px 14px;display:flex;flex-direction:column;justify-content:center;gap:7px;box-shadow:inset 0 0 18px #ffffff0b}}
+    .stepno{{font-size:17px;font-weight:900;color:{gold};letter-spacing:2px}}
+    .step b{{font-size:22px;line-height:1.12;text-transform:uppercase;color:#fff}}
+    .keycard{{flex:1;min-height:0;background:rgba(255,255,255,.96);color:#142235;border-radius:25px;padding:17px 25px 14px;box-shadow:0 7px 18px #00172b66;overflow:hidden}}
+    .keyhead{{font-size:26px;line-height:1;font-weight:950;letter-spacing:2px;color:{accent};text-align:center;margin:0 0 12px}}
+    ul{{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}}
+    li{{display:flex;gap:12px;align-items:flex-start;font-size:23px;line-height:1.16;font-weight:600}}
+    .bullet{{color:{accent};font-size:16px;padding-top:4px;flex:none}}
+    .capsule{{height:78px;flex:none;border:3px solid {gold};border-radius:24px;background:#031d3c;color:#fff;padding:10px 22px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:22px;line-height:1.15;box-shadow:0 4px 10px #00172b66}}
+    .capsule b{{color:{gold};margin-right:10px;letter-spacing:1px}}
+    footer{{height:75px;flex:none;border:3px solid {gold};border-radius:42px;background:linear-gradient(90deg,#a9000b,#d31319,#a9000b);display:flex;align-items:center;justify-content:center;font-size:43px;line-height:1;font-weight:950;letter-spacing:.2px;color:#fff;text-shadow:0 2px 4px #650000}}
+    footer span{{color:#ffe21c;margin-left:10px}}
+    </style></head><body><main class="poster">
+      <div class="header"><div class="pill">{subject}</div></div>
+      <section class="hero">{hero_visual}<div class="headline"><div class="eyebrow">DAILY CURRENT AFFAIRS</div><h1>{title}</h1></div></section>
       <div class="summary">{summary}</div>
-      <section class="visual">{steps_html}</section>
+      <section class="diagram">{step_html}</section>
       <section class="keycard"><div class="keyhead">KEY POINTS</div><ul>{points_html}</ul></section>
-      <div class="capsule"><b>{capsule_label}</b> &nbsp; {capsule_value}</div>
-      <footer>Daily Gk @ dailygkon</footer>
+      <div class="capsule"><b>{capsule_label}</b>{capsule_value}</div>
+      <footer>Daily Gk @ <span>dailygkon</span></footer>
     </main></body></html>'''
     with sync_playwright() as p:
         browser = p.chromium.launch()

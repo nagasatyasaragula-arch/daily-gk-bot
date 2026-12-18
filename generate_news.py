@@ -20,7 +20,7 @@ Return ONLY valid JSON with these keys:
   \"caption\": \"social caption\",
   \"photo_query\": \"specific photo search query\"
 }
-Rules: Preserve every material fact, proper noun, acronym, number, date, article, act, case name and qualifier from the source. Do not invent or silently omit information. Group related facts into bullets without losing details. If source contains multiple distinct news items, cover each. Keep bullets concise but complete. If a capsule fact is not supported, use a relevant exam focus based on the source. Do not put hashtags or footer in title/body; footer is added by the renderer.
+Rules: Preserve every material fact, proper noun, acronym, number, date, article, act, case name and qualifier from the source. Do not invent or silently omit information. Group related facts into 3-5 concise but complete key_points without losing details. If source contains multiple distinct news items, cover each. visual_steps must be a factual 3-stage flow/timeline/relationship derived from the source, not generic labels. The summary must fit one line and use WHO / WHAT / WHEN / WHERE labels; write Not specified for any missing detail. capsule_value must be supported by source; otherwise use a short exam-focus phrase without adding a new fact. Never invent numbers, dates, investments, locations or claims. Do not put hashtags or footer in title/body; footer is added by the renderer.
 SOURCE:\n""" + source
 
 data = generate_json(prompt)
