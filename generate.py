@@ -12,7 +12,7 @@ FEEDS = [
 ]
 IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
 TODAY = datetime.datetime.now(IST).strftime("%d %B %Y")
-MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 OUT = "output"
 L = ["A", "B", "C", "D"]
 
