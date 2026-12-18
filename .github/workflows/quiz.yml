@@ -1,0 +1,23 @@
+name: Daily GK Quiz
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 9 * * *' # 3:00 PM IST
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: playwright install --with-deps chromium
+      - run: python generate_quiz.py
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daily-gk-quiz
+          path: output/
