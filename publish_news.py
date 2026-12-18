@@ -104,32 +104,45 @@ def publish_instagram(image_url: str, caption: str) -> str:
 
 
 def main():
-    image_path = OUT / "news_poster.png"
-    caption_path = OUT / "news_caption.txt"
-    if not image_path.is_file() or image_path.stat().st_size == 0:
-        raise FileNotFoundError("News poster is missing or empty. Run generate_news.py first.")
-    if not caption_path.is_file():
-        raise FileNotFoundError("News caption is missing. Run generate_news.py first.")
+    import json
+    manifest_path = OUT / "news_manifest.json"
+    if not manifest_path.is_file():
+        raise FileNotFoundError("News manifest is missing. Run generate_news.py first.")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if not isinstance(manifest, list) or not manifest:
+        raise ValueError("News manifest is empty; refusing to publish.")
 
-    caption = caption_path.read_text(encoding="utf-8").strip()
-    if not caption:
-        raise ValueError("News caption is empty; refusing to publish an empty post.")
-
-    # Validate all required credentials before making any public post.
+    # Validate credentials once before the first public post.
     for key in (
         "META_ACCESS_TOKEN", "FB_PAGE_ID", "IG_USER_ID",
         "CLOUDINARY_CLOUD_NAME", "CLOUDINARY_UPLOAD_PRESET",
     ):
         require(key)
 
-    image_url = cloudinary_upload(image_path)
-    print("Image uploaded to public HTTPS hosting.")
+    total = len(manifest)
+    print(f"Publishing {total} separate news posts to Facebook and Instagram.")
+    for entry in manifest:
+        index = entry.get("index")
+        image_path = OUT / entry["image"]
+        caption_path = OUT / entry["caption"]
+        if not image_path.is_file() or image_path.stat().st_size == 0:
+            raise FileNotFoundError(f"Poster for news item {index} is missing: {image_path}")
+        if not caption_path.is_file():
+            raise FileNotFoundError(f"Caption for news item {index} is missing: {caption_path}")
+        caption = caption_path.read_text(encoding="utf-8").strip()
+        if not caption:
+            raise ValueError(f"Caption for news item {index} is empty; refusing to publish.")
 
-    # Facebook is published first. If Instagram fails afterward, check the
-    # Facebook Page before rerunning: rerunning can create a duplicate post.
-    publish_facebook(image_path, caption)
-    publish_instagram(image_url, caption)
-    print("SUCCESS: News poster published to Facebook and Instagram.")
+        print(f"\n--- Publishing news {index}/{total}: {entry.get('title', '')} ---")
+        image_url = cloudinary_upload(image_path)
+        print("Image uploaded to public HTTPS hosting.")
+        # Each story is a distinct Facebook photo post and Instagram feed post.
+        # If a later platform/story fails, inspect already-published posts before rerunning.
+        publish_facebook(image_path, caption)
+        publish_instagram(image_url, caption)
+        print(f"SUCCESS: News item {index}/{total} published to Facebook and Instagram.")
+
+    print(f"SUCCESS: All {total} separate news items published to Facebook and Instagram.")
 
 
 if __name__ == "__main__":
