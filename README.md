@@ -57,3 +57,7 @@ The generated files are uploaded as a workflow artifact even if publishing fails
 The Page access token can require renewed authorization when its data-access
 window expires, even if the debugger displays a long-lived or non-expiring token.
 Never paste access tokens into source files, issues, logs, or chat.
+
+
+## 12 PM News poster design
+The news poster follows the Daily GK editorial newsroom master template: 1080x1350 (3:4), topic-specific palette, top subject/exam pill, large headline, one-line summary, unboxed visual flow, complete key-points card, bottom exam capsule, and exact footer `Daily Gk @ dailygkon`. A Wikimedia Commons topic photo is embedded when a usable image is found; attribution metadata is saved in `output/news.json`. No middle frosted summary banner or duplicate headline box is used.
