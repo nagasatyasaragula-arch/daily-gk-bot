@@ -79,7 +79,19 @@ def font(path, size):
 
 
 def te(size):
-    return font(TELUGU_FONT, size)
+    if not TELUGU_FONT:
+        raise RuntimeError(
+            "Telugu font not found. Install Noto Sans Telugu or set TELUGU_FONT."
+        )
+    if not features.check("raqm"):
+        raise RuntimeError(
+            "Pillow RAQM support is required for correct Telugu text shaping."
+        )
+    return ImageFont.truetype(
+        TELUGU_FONT,
+        size,
+        layout_engine=ImageFont.Layout.RAQM
+    )
 
 
 def en(size):
@@ -100,6 +112,64 @@ def text_font(text, size):
     if any("\u0900" <= ch <= "\u097f" for ch in value) and HINDI_FONT:
         return font(HINDI_FONT, size)
     return en(size)
+
+
+def _script_for_char(ch):
+    cp = ord(ch)
+    if 0x0C00 <= cp <= 0x0C7F:
+        return "te"
+    if 0x0900 <= cp <= 0x097F:
+        return "hi"
+    if ch.isascii() and (ch.isalnum() or ch in " .,;:!?%+-/&()[]'\"@#"):
+        return "en"
+    return None
+
+
+def mixed_text_runs(text, size):
+    """Split mixed-script text into shaped runs with a font that has the glyphs."""
+    runs = []
+    current_script = None
+    current = ""
+    last_script = "en"
+    for ch in str(text):
+        script = _script_for_char(ch)
+        if script is None:
+            script = current_script or last_script
+        if current and script != current_script:
+            runs.append((current_script, current))
+            current = ""
+        current_script = script
+        current += ch
+        last_script = script
+    if current:
+        runs.append((current_script, current))
+
+    result = []
+    for script, value in runs:
+        if script == "te":
+            fnt = te(size)
+        elif script == "hi" and HINDI_FONT:
+            fnt = font(HINDI_FONT, size)
+        else:
+            fnt = en(size)
+        result.append((value, fnt))
+    return result
+
+
+def mixed_textlength(draw, text, fnt):
+    size = getattr(fnt, "size", 32)
+    return sum(draw.textlength(run, font=run_font)
+               for run, run_font in mixed_text_runs(text, size))
+
+
+def draw_mixed_text(draw, xy, text, fnt, fill=INK):
+    """Draw mixed Telugu/Latin/Hindi text with per-script fonts and RAQM shaping."""
+    x, y = xy
+    size = getattr(fnt, "size", 32)
+    for run, run_font in mixed_text_runs(text, size):
+        draw.text((x, y), run, font=run_font, fill=fill)
+        x += draw.textlength(run, font=run_font)
+    return x
 
 
 def quiz_language(quiz):
@@ -133,7 +203,7 @@ def wrap_text(draw, text, fnt, max_width):
 
         if (
             not current
-            or draw.textlength(candidate, font=fnt) <= max_width
+            or mixed_textlength(draw, candidate, fnt) <= max_width
         ):
             current = candidate
         else:
@@ -221,50 +291,51 @@ def header(draw, slide_no, total_slides, section="DAILY GK QUIZ"):
 
 
 def draw_question_text(draw, text, fnt, x, y, max_width, line_height, keywords=None):
-    """Draw question text with subtle yellow keyword highlights, preserving wording."""
-    import re
-
+    """Draw complete shaped text lines with script-aware fonts and highlights."""
     words = str(text).split()
     if not keywords:
-        # Conservative fallback: highlight a small number of meaningful-looking
-        # terms without altering the supplied question text.
         stop = {"which", "what", "when", "where", "who", "whom", "whose", "why", "how",
                 "the", "and", "for", "from", "with", "into", "that", "this", "these",
                 "those", "does", "did", "was", "were", "are", "is", "has", "have",
                 "had", "part", "under", "about", "according", "following"}
         candidates = []
-        for token in str(text).split():
+        for token in words:
             clean = token.strip(".,?!:;()[]{}\"'")
             if len(clean) >= 5 and clean.casefold() not in stop:
                 candidates.append(clean)
-        # Keep up to two distinctive terms; explicit highlight_keywords always wins.
         keywords = sorted(dict.fromkeys(candidates), key=len, reverse=True)[:2]
+
     keywords = {str(k).casefold() for k in keywords if str(k).strip()}
     lines = []
     current = []
-    current_width = 0
-    space_width = draw.textlength(" ", font=fnt)
+    current_text = ""
     for word in words:
-        ww = draw.textlength(word, font=fnt)
-        extra = ww if not current else space_width + ww
-        if current and current_width + extra > max_width:
+        candidate = f"{current_text} {word}".strip()
+        if current and mixed_textlength(draw, candidate, fnt) > max_width:
             lines.append(current)
             current = [word]
-            current_width = ww
+            current_text = word
         else:
             current.append(word)
-            current_width += extra
+            current_text = candidate
     if current:
         lines.append(current)
 
-    for line in lines:
-        xx = x
-        for word in line:
-            ww = draw.textlength(word, font=fnt)
-            if word.strip('.,?!:;()[]{}"\'').casefold() in keywords:
-                rounded(draw, (xx - 4, y + 5, xx + ww + 4, y + line_height - 7), 9, YELLOW)
-            draw.text((xx, y), word, font=fnt, fill=INK)
-            xx += ww + space_width
+    for line_words in lines:
+        line_text = " ".join(line_words)
+        cursor = 0
+        for index, word in enumerate(line_words):
+            clean = word.strip('.,?!:;()[]{}"\'').casefold()
+            if clean in keywords:
+                prefix = " ".join(line_words[:index])
+                before = (prefix + " ") if prefix else ""
+                word_start = mixed_textlength(draw, before, fnt)
+                word_width = mixed_textlength(draw, word, fnt)
+                rounded(draw, (x + word_start - 4, y + 5,
+                               x + word_start + word_width + 4, y + line_height - 7),
+                        9, YELLOW)
+            cursor += 1
+        draw_mixed_text(draw, (x, y), line_text, fnt, fill=INK)
         y += line_height
     return y
 
@@ -398,10 +469,11 @@ def question_slide(q, question_no, total_questions, slide_no, total_slides, topi
         )
 
         for line in lines:
-            d.text(
+            draw_mixed_text(
+                d,
                 (180, ty),
                 line,
-                font=ofont,
+                ofont,
                 fill=INK
             )
             ty += int(opt_size * 1.42)
@@ -452,22 +524,24 @@ def cta_slide(part_no, total_parts, slide_no, total_slides, language="en"):
         lines = ["ANSWER KEY", "Read the explanations below"]
 
     f1 = text_font(title, 76)
-    w1 = d.textlength(title, font=f1)
+    w1 = mixed_textlength(d, title, f1)
 
-    d.text(
+    draw_mixed_text(
+        d,
         ((W - w1) / 2, 480),
         title,
-        font=f1,
+        f1,
         fill=WHITE
     )
 
     f2 = text_font(title2, 76)
-    w2 = d.textlength(title2, font=f2)
+    w2 = mixed_textlength(d, title2, f2)
 
-    d.text(
+    draw_mixed_text(
+        d,
         ((W - w2) / 2, 585),
         title2,
-        font=f2,
+        f2,
         fill=YELLOW
     )
 
@@ -482,12 +556,13 @@ def cta_slide(part_no, total_parts, slide_no, total_slides, language="en"):
 
     for line in lines:
         ff = text_font(line, 43)
-        ww = d.textlength(line, font=ff)
+        ww = mixed_textlength(d, line, ff)
 
-        d.text(
+        draw_mixed_text(
+            d,
             ((W - ww) / 2, yy),
             line,
-            font=ff,
+            ff,
             fill=NAVY
         )
 
@@ -555,8 +630,8 @@ def cover_slide(quiz, part_no, total_parts, slide_no, total_slides):
         lines = wrap_text(d, title, f, 880)
     y = 475
     for line in lines:
-        width = d.textlength(line, font=f)
-        d.text(((W-width)/2, y), line, font=f, fill=YELLOW)
+        width = mixed_textlength(d, line, f)
+        draw_mixed_text(d, ((W-width)/2, y), line, f, fill=YELLOW)
         y += int(f.size * 1.35)
     subtitle = {
         "te": "మీ GK పరిజ్ఞానాన్ని పరీక్షించుకోండి!",
@@ -565,8 +640,8 @@ def cover_slide(quiz, part_no, total_parts, slide_no, total_slides):
         "en": "Test Your General Knowledge!"
     }.get(lang, "Test Your General Knowledge!")
     sf = text_font(subtitle, 36)
-    sw = d.textlength(subtitle, font=sf)
-    d.text(((W-sw)/2, y+55), subtitle, font=sf, fill=WHITE)
+    sw = mixed_textlength(d, subtitle, sf)
+    draw_mixed_text(d, ((W-sw)/2, y+55), subtitle, sf, fill=WHITE)
     if total_parts > 1:
         part = f"Part {part_no}/{total_parts}"
         pw = d.textlength(part, font=en(34))
@@ -591,7 +666,7 @@ def answers_slide(questions, start_number, part_no, total_parts, slide_no, total
         lang = "en"
     title = {"te": "సమాధానాలు & వివరణలు", "hi": "उत्तर और व्याख्या"}.get(lang, "Answers & Explanations")
     tf = text_font(title, 46)
-    d.text((65, 325), title, font=tf, fill=NAVY)
+    draw_mixed_text(d, (65, 325), title, tf, fill=NAVY)
     # Fit all seven answer/explanation entries into the final slide.
     body = []
     for i, q in enumerate(questions):
@@ -624,7 +699,7 @@ def answers_slide(questions, start_number, part_no, total_parts, slide_no, total
         color = NAVY if is_heading else INK
         fnt = text_font(raw, font_size + (1 if is_heading else 0))
         for line in wrapped_lines:
-            d.text((70, y), line, font=fnt, fill=color)
+            draw_mixed_text(d, (70, y), line, fnt, fill=color)
             y += int(font_size * 1.23)
         y += 7 if is_heading else 10
     if total_parts > 1:
