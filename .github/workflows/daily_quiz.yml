@@ -1,90 +1,48 @@
-name: Daily Telugu Quiz - Instagram + Facebook
+name: Daily GK Quiz
 
 on:
+  workflow_dispatch:
+    inputs:
+      quiz_date:
+        description: "YYYY-MM-DD (defaults to yesterday IST)"
+        required: false
+        type: string
+      action:
+        description: "generate, post, or all"
+        required: false
+        default: "all"
+        type: string
   schedule:
-    - cron: "30 4 * * *"   # 10:00 IST daily
-  workflow_dispatch: {}
+    - cron: "30 1 * * *" # 7:00 AM IST
 
 permissions:
   contents: write
 
-concurrency:
-  group: daily-quiz
-  cancel-in-progress: false
-
 jobs:
-  quiz:
+  publish:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Install Telugu fonts and text shaping libraries
+      - name: Install fonts & dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y fonts-noto-core fonts-dejavu-core libraqm0 libfribidi0
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends \
+            fonts-noto-core fonts-noto-unhinted libfreetype6-dev libharfbuzz-dev libfribidi-dev
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
 
-      - name: Install Python dependencies
-        run: pip install -r requirements.txt
-
-      - name: Verify Telugu font rendering
-        run: |
-          python - <<'PY'
-          import glob
-          from PIL import ImageFont, features
-
-          fonts = glob.glob(
-              "/usr/share/fonts/**/*Telugu*.ttf",
-              recursive=True
-          )
-
-          print("RAQM support:", features.check("raqm"))
-          print("Telugu fonts found:", fonts)
-
-          if not fonts:
-              raise SystemExit("ERROR: Telugu font not found")
-
-          font = ImageFont.truetype(
-              fonts[0],
-              40,
-              layout_engine=ImageFont.Layout.RAQM
-          )
-
-          print("Telugu font loaded:", fonts[0])
-          print("Telugu test:", font.getbbox("తెలుగు పరీక్ష"))
-          print("SUCCESS: Telugu font loaded")
-          PY
-
-      - name: Generate quiz slides from today's user-supplied JSON
-        run: python quiz_bot.py generate
-
-      - name: Commit slides for public Instagram image URLs
-        run: |
-          git config user.name "quiz-bot"
-          git config user.email "quiz-bot@users.noreply.github.com"
-          git add public_images
-
-          if ! git diff --cached --quiet; then
-            git commit -m "Daily Gk slides $(date -u +%F)"
-          else
-            echo "Nothing to commit"
-          fi
-
-          git pull --rebase origin main
-          git push origin main
-
-      - name: Wait for GitHub raw images to become available
-        run: sleep 45
-
-      - name: Publish quiz to Instagram and Facebook
+      - name: Generate & Publish Yesterday's Quiz Batches
         env:
-          IG_USER_ID: ${{ secrets.IG_USER_ID }}
-          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          QUIZ_DATE: ${{ inputs.quiz_date }}
+          POST_BATCH_DELAY_SECONDS: "300"
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
-        run: python quiz_bot.py post
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+        run: python quiz_bot.py ${{ inputs.action || 'all' }}
