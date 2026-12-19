@@ -1,6 +1,6 @@
 
 #!/usr/bin/env python3
-"""Daily GK Dose: create and publish branded quiz carousels.
+"""Daily Gk: create and publish branded quiz carousels.
 
 Each carousel contains a cover, up to 7 question slides, and one
 final answers-and-explanations slide. Captions never reveal answers.
@@ -156,7 +156,7 @@ def rounded(draw, xy, radius, fill, outline=None, width=1):
     )
 
 
-def header(draw, slide_no, total_slides, section="DAILY GK DOSE QUIZ"):
+def header(draw, slide_no, total_slides, section="DAILY GK QUIZ"):
     rounded(
         draw,
         (28, 22, W - 28, 190),
@@ -166,7 +166,6 @@ def header(draw, slide_no, total_slides, section="DAILY GK DOSE QUIZ"):
 
     rounded(draw, (48, 40, 215, 170), 24, YELLOW)
     draw.text((65, 62), "GK", font=en(58), fill=NAVY)
-    draw.text((67, 119), "DOSE", font=en(25), fill=NAVY)
 
     draw.text(
         (250, 48),
@@ -177,7 +176,7 @@ def header(draw, slide_no, total_slides, section="DAILY GK DOSE QUIZ"):
 
     draw.text(
         (420, 48),
-        "GK Dose",
+        "Gk",
         font=en(62),
         fill=YELLOW
     )
@@ -436,7 +435,7 @@ def cta_slide(part_no, total_parts, slide_no, total_slides, language="en"):
         d,
         slide_no,
         total_slides,
-        section="DAILY GK DOSE"
+        section="DAILY GK"
     )
 
     if language == "te":
@@ -503,7 +502,7 @@ def cta_slide(part_no, total_parts, slide_no, total_slides, language="en"):
         width=5
     )
 
-    brand = "Daily GK Dose"
+    brand = "Daily Gk"
     bw = d.textlength(brand, font=en(48))
 
     d.text(
@@ -542,7 +541,7 @@ def cover_slide(quiz, part_no, total_parts, slide_no, total_slides):
     img = Image.new("RGB", (W, H), NAVY)
     d = ImageDraw.Draw(img)
     rounded(d, (18, 18, W - 18, H - 18), 38, NAVY, outline=YELLOW, width=8)
-    header(d, slide_no, total_slides, section="DAILY GK DOSE QUIZ")
+    header(d, slide_no, total_slides, section="DAILY GK QUIZ")
     title = str(quiz.get("title") or quiz.get("topic") or "DAILY GK QUIZ")
     lang = quiz_language(quiz)
     if lang == "te" and not is_telugu(title):
