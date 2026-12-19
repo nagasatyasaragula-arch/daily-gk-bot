@@ -35,7 +35,7 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r requirements.txt
 
-            - name: Verify Telugu font rendering
+        - name: Verify Telugu font rendering
         run: |
           python - <<'PY'
           import glob
