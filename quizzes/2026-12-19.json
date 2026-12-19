@@ -1,81 +1,37 @@
 {
   "questions": [
     {
-      "q": "In which year was the Ganga Water Treaty signed between India and Bangladesh?",
+      "q": "Public Sector Banksలో FDI పరిమితి పెంపునకు సంబంధించిన ప్రతిపాదిత బిల్లు ఏది?",
       "options": [
-        "1972",
-        "1985",
-        "1996",
-        "2001"
-      ],
-      "answer_index": 2,
-      "explanation": "The India–Bangladesh Ganga Water Treaty was signed in 1996."
-    },
-    {
-      "q": "In which state is the Farakka Barrage located?",
-      "options": [
-        "Bihar",
-        "West Bengal",
-        "Assam",
-        "Uttar Pradesh"
+        "Banking Regulation Amendment Bill, 2026",
+        "Banking Corporate Governance Reforms Bill, 2026",
+        "Financial Inclusion Bill, 2026",
+        "Public Banking Reform Act, 2026"
       ],
       "answer_index": 1,
-      "explanation": "The Farakka Barrage is located in West Bengal."
+      "explanation": "Banking Corporate Governance Reforms Bill, 2026 ద్వారా Public Sector Banksలో FDI పరిమితిని ప్రస్తుత 20% నుంచి 49%కు పెంచాలని ప్రతిపాదించారు. ఈ బిల్లు ఇంకా ప్రతిపాదన దశలోనే ఉంది."
     },
     {
-      "q": "Which Article of the Indian Constitution deals with the constitutional amendment procedure?",
+      "q": "భారత్‌లో Private Sector Banksకు అనుమతించిన FDI పరిమితి ఎంత?",
       "options": [
-        "Article 14",
-        "Article 21",
-        "Article 368",
-        "Article 356"
+        "20%",
+        "49%",
+        "74%",
+        "100%"
       ],
       "answer_index": 2,
-      "explanation": "Article 368 of the Constitution provides the procedure for constitutional amendments."
+      "explanation": "Private Sector Banksలో విదేశీ పెట్టుబడులకు అనుమతించిన పరిమితి 74%. Public Sector Banksకు ఉన్న 20% పరిమితిని 49%కు పెంచాలనేది వేరే ప్రతిపాదన."
     },
     {
-      "q": "Who has the authority to change the name of a state in India?",
+      "q": "FDI, FPI గురించి కింది ప్రకటనలను పరిశీలించండి: 1. FDIలో దీర్ఘకాలిక ఆసక్తి ఉండవచ్చు. 2. FPIలో సాధారణంగా నిర్వహణ నియంత్రణ ఉంటుంది. సరైనది ఏది?",
       "options": [
-        "State Governor",
-        "President only",
-        "Parliament",
-        "Supreme Court"
+        "1 మాత్రమే",
+        "2 మాత్రమే",
+        "రెండూ",
+        "రెండూ కావు"
       ],
-      "answer_index": 2,
-      "explanation": "Parliament can change a state's name by law under Article 3 of the Constitution."
-    },
-    {
-      "q": "In which year was the Reserve Bank of India (RBI) nationalized?",
-      "options": [
-        "1935",
-        "1947",
-        "1949",
-        "1950"
-      ],
-      "answer_index": 2,
-      "explanation": "The Reserve Bank of India was nationalized on 1 January 1949."
-    },
-    {
-      "q": "Which institution decides the Repo Rate in India?",
-      "options": [
-        "SEBI",
-        "Monetary Policy Committee (MPC)",
-        "NITI Aayog",
-        "Finance Commission"
-      ],
-      "answer_index": 1,
-      "explanation": "The RBI's Monetary Policy Committee decides the policy repo rate."
-    },
-        {
-      "q": "What are the natural hosts of the Nipah virus?",
-      "options": [
-        "Mosquitoes",
-        "Fruit Bats",
-        "Dogs",
-        "Fish"
-      ],
-      "answer_index": 1,
-      "explanation": "Fruit bats of the Pteropus genus are natural hosts of the Nipah virus."
+      "answer_index": 0,
+      "explanation": "మొదటి ప్రకటన సరైనది: FDI అనేది దీర్ఘకాలిక పెట్టుబడి; నిర్వహణ లేదా నిర్ణయాలపై ప్రభావం ఉండవచ్చు. రెండవ ప్రకటన తప్పు: FPIలో Shares, Bonds వంటి ఆర్థిక ఆస్తుల్లో పెట్టుబడి ఉంటుంది; సాధారణంగా నిర్వహణ నియంత్రణ ఉండదు."
     }
-  ]
+      ]
 }
