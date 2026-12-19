@@ -57,7 +57,10 @@ jobs:
 
       - name: Publish Quiz Batches
         env:
+          - name: Publish Quiz Batches
+        env:
           QUIZ_DATE: ${{ inputs.quiz_date }}
+          SKIP_POST_DATES: "2026-12-21"
           POST_BATCH_DELAY_SECONDS: "300"
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
