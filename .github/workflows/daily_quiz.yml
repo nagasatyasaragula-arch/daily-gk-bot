@@ -4,7 +4,7 @@ name: Daily Telugu Quiz - Instagram + Facebook
 
 on:
   schedule:
-    - cron: "30 1 * * *"   # 07:00 IST daily
+    - cron: "30 4 * * *"   # 10:00 IST daily
   workflow_dispatch: {}
 
 permissions:
@@ -45,7 +45,7 @@ jobs:
           git add public_images
 
           if ! git diff --cached --quiet; then
-            git commit -m "Daily GK Dose slides $(date -u +%F)"
+            git commit -m "Daily Gk slides $(date -u +%F)"
           else
             echo "Nothing to commit"
           fi
