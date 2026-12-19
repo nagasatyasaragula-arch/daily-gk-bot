@@ -35,6 +35,34 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r requirements.txt
 
+            - name: Verify Telugu font rendering
+        run: |
+          python - <<'PY'
+          import glob
+          from PIL import ImageFont, features
+
+          fonts = glob.glob(
+              "/usr/share/fonts/**/*Telugu*.ttf",
+              recursive=True
+          )
+
+          print("RAQM support:", features.check("raqm"))
+          print("Telugu fonts found:", fonts)
+
+          if not fonts:
+              raise SystemExit("ERROR: Telugu font not found")
+
+          font = ImageFont.truetype(
+              fonts[0],
+              40,
+              layout_engine=ImageFont.Layout.RAQM
+          )
+
+          print("Telugu font loaded:", fonts[0])
+          print("Telugu test:", font.getbbox("తెలుగు పరీక్ష"))
+          print("SUCCESS: Telugu font loaded")
+          PY
+
       - name: Generate quiz slides from today's user-supplied JSON
         run: python quiz_bot.py generate
 
