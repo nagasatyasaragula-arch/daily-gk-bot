@@ -1034,6 +1034,16 @@ def post_instagram_batch(quiz, batch, total_parts, token):
 
 
 def cmd_post():
+    def cmd_post():
+    skip_dates = {
+        d.strip() for d in os.getenv("SKIP_POST_DATES", "").split(",") if d.strip()
+    }
+    if TODAY in skip_dates:
+        print(f"Skipping post for {TODAY} (configured in SKIP_POST_DATES).")
+        return
+
+    if not os.path.isfile(QUIZ_JSON):
+        ...
     if not os.path.isfile(QUIZ_JSON):
         sys.exit(
             f"Generated quiz file not found: {QUIZ_JSON}. "
