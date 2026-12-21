@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw, ImageFont, features
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 NOW = dt.datetime.now(IST)
-TODAY = os.getenv("QUIZ_DATE") or (NOW.date() - dt.timedelta(days=1)).isoformat()
+TODAY = os.getenv("QUIZ_DATE", NOW.date().isoformat())
 
 OUT_DIR = os.path.join("public_images", TODAY)
 QUIZ_JSON = os.path.join(OUT_DIR, "quiz.json")
@@ -240,20 +240,9 @@ def header(draw, slide_no, total_slides, section="DAILY GK QUIZ", show_section=T
     # Clean full-bleed header bar with safe padding
     rounded(draw, (32, 28, W - 32, 188), 32, NAVY)
 
-    # GK badge
-    rounded(draw, (54, 48, 206, 168), 22, YELLOW)
-    draw.text((78, 69), "GK", font=en(56), fill=NAVY)
-
-    # Centered brand wordmark: Daily Gk (inside header safe area between badge and pill)
-    brand_f = en(60)
-    w_daily = draw.textlength("Daily", font=brand_f)
-    w_gap = draw.textlength(" ", font=brand_f)
-    w_gk = draw.textlength("Gk", font=brand_f)
-    brand_total = w_daily + w_gap + w_gk
-    brand_x = (W - brand_total) / 2
-    draw.text((brand_x, 54), "Daily", font=brand_f, fill=WHITE)
-    draw.text((brand_x + w_daily + w_gap, 54), "Gk", font=brand_f, fill=YELLOW)
-
+    # Consistent brand wordmark: Daily Gk
+    draw.text((234, 54), "Daily", font=en(60), fill=WHITE)
+    draw.text((402, 54), " Gk", font=en(60), fill=YELLOW)
 
     # Slide counter pill with generous right safe margin
     pill_text = f"{slide_no}/{total_slides}"
@@ -272,70 +261,23 @@ def header(draw, slide_no, total_slides, section="DAILY GK QUIZ", show_section=T
         draw.text(((W - sw) / 2, 234), section, font=sf, fill=INK)
 
 
-def extract_important_keywords(text, explicit_keywords=None, limit=3):
-    """Pick meaningful domain/exam keywords (supports English, Telugu, Hindi)."""
-    if explicit_keywords:
-        cleaned = [str(k).strip() for k in explicit_keywords if str(k).strip()]
-        if cleaned:
-            return cleaned[:limit]
-
-    stop_en = {
-        "which", "what", "when", "where", "who", "whom", "whose", "why", "how",
-        "the", "and", "for", "from", "with", "into", "that", "this", "these",
-        "those", "does", "did", "was", "were", "are", "is", "has", "have",
-        "had", "part", "under", "about", "according", "following", "statement",
-        "statements", "correct", "incorrect", "true", "false", "among", "between",
-        "first", "second", "third", "year", "years", "date", "day"
-    }
-    stop_te = {
-        "ఏది", "ఏవి", "ఎవరు", "ఎక్కడ", "ఎప్పుడు", "ఎందుకు", "ఎలా", "ఏమిటి",
-        "మరియు", "లేదా", "గురించి", "ప్రకారం", "క్రింది", "కింది", "వాటిలో",
-        "సరైనది", "సరికానిది", "కానిది", "ఉన్న", "ఉంది", "ఉన్నారు", "అని", "లో"
-    }
-    stop_hi = {
-        "कौन", "क्या", "कब", "कहाँ", "किसने", "क्यों", "कैसे", "और", "या",
-        "के", "की", "का", "में", "से", "को", "है", "हैं", "था", "थे", "लिए",
-        "अनुसार", "निम्नलिखित", "सही", "गलत"
-    }
-
-    tokens = re.findall(r"[\w\u0c00-\u0c7f\u0900-\u097f-]+", str(text))
-    scored = []
-    seen = set()
-    for tok in tokens:
-        low = tok.casefold().strip("-_")
-        if not low or low in seen:
-            continue
-        seen.add(low)
-        if low in stop_en or tok in stop_te or tok in stop_hi:
-            continue
-        if tok.isdigit() and len(tok) != 4:
-            continue
-
-        score = 0
-        # Acronym / exam / constitutional / code token (e.g., GDP, RBI, Article, 42nd)
-        if tok.isupper() and 2 <= len(tok) <= 8:
-            score += 6
-        if re.search(r"\d", tok):
-            score += 4
-        if tok[:1].isupper() and len(tok) >= 4:
-            score += 3
-        if is_telugu(tok) and len(tok) >= 4:
-            score += 4
-        if len(tok) >= 6:
-            score += 2
-        if score >= 4:
-            scored.append((score, len(tok), tok))
-
-    scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
-    return [tok for _, _, tok in scored[:limit]]
-
-
 def draw_question_text(draw, text, fnt, x, y, max_width, line_height, keywords=None):
     """Draw complete shaped text lines with script-aware fonts and highlights."""
     formatted_text = split_conditions(text)
-    selected_keywords = extract_important_keywords(formatted_text, keywords, limit=3)
-    keyword_set = {str(k).casefold() for k in selected_keywords if str(k).strip()}
+    all_words = formatted_text.split()
+    if not keywords:
+        stop = {"which", "what", "when", "where", "who", "whom", "whose", "why", "how",
+                "the", "and", "for", "from", "with", "into", "that", "this", "these",
+                "those", "does", "did", "was", "were", "are", "is", "has", "have",
+                "had", "part", "under", "about", "according", "following"}
+        candidates = []
+        for token in all_words:
+            clean = token.strip(".,?!:;()[]{}\"\'")
+            if len(clean) >= 5 and clean.casefold() not in stop:
+                candidates.append(clean)
+        keywords = sorted(dict.fromkeys(candidates), key=len, reverse=True)[:2]
 
+    keywords = {str(k).casefold() for k in keywords if str(k).strip()}
     paragraphs = formatted_text.split("\n")
     lines = []
     for para in paragraphs:
@@ -360,7 +302,7 @@ def draw_question_text(draw, text, fnt, x, y, max_width, line_height, keywords=N
         line_text = " ".join(line_words)
         for index, word in enumerate(line_words):
             clean = word.strip('.,?!:;()[]{}"\'').casefold()
-            if clean in keyword_set or any(k in clean for k in keyword_set if len(k) >= 5):
+            if clean in keywords:
                 prefix = " ".join(line_words[:index])
                 before = (prefix + " ") if prefix else ""
                 word_start = mixed_textlength(draw, before, fnt)
@@ -601,19 +543,13 @@ def cover_slide(quiz, part_no, total_parts, slide_no, total_slides):
     return img
 
 
-def answers_slide(questions, start_number, part_no, total_parts, slide_no, total_slides, answer_part=1, total_answer_parts=1):
+def answers_slide(questions, start_number, part_no, total_parts, slide_no, total_slides):
     img = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(img)
     d.rectangle((0, 0, W, 12), fill=NAVY)
-    sec = "ANSWER KEY & EXPLANATIONS"
-    if total_answer_parts > 1:
-        sec = f"ANSWERS & EXPLANATIONS ({answer_part}/{total_answer_parts})"
-    header(d, slide_no, total_slides, section=sec, show_section=True)
+    header(d, slide_no, total_slides, section="ANSWER KEY & EXPLANATIONS", show_section=True)
 
-    all_text = " ".join(
-        str(q.get("q", "")) + " " + " ".join(map(str, q.get("options", []))) + " " + str(q.get("explanation", ""))
-        for q in questions
-    )
+    all_text = " ".join(str(q.get("q", "")) + " " + " ".join(map(str, q.get("options", []))) + " " + str(q.get("explanation", "")) for q in questions)
     if is_telugu(all_text):
         lang = "te"
     elif any("\u0900" <= ch <= "\u097f" for ch in all_text):
@@ -622,72 +558,46 @@ def answers_slide(questions, start_number, part_no, total_parts, slide_no, total
         lang = "en"
 
     title = {"te": "సమాధానాలు & వివరణలు", "hi": "उत्तर और व्याख्या"}.get(lang, "Answers & Explanations")
-    if total_answer_parts > 1:
-        title = f"{title} — {answer_part}/{total_answer_parts}"
-    tf = text_font(title, 42)
-    draw_mixed_text(d, (64, 322), title, tf, fill=NAVY)
-    d.line((64, 378, W - 64, 378), fill=BORDER, width=3)
+    tf = text_font(title, 44)
+    draw_mixed_text(d, (64, 326), title, tf, fill=NAVY)
+    d.line((64, 384, W - 64, 384), fill=BORDER, width=3)
 
-    # Spacious cards so explanations are never cramped
-    y = 404
-    card_gap = 22
-    bottom_limit = 1230
-    count = max(1, len(questions))
-    avail_h = bottom_limit - y - card_gap * (count - 1)
-    max_card_h = avail_h // count
-
+    body = []
     for i, q in enumerate(questions):
         n = start_number + i
         letter = "ABCD"[q["answer_index"]]
         answer = str(q["options"][q["answer_index"]])
         explanation = str(q["explanation"])
+        body.append((f"Q{n}. {letter}) {answer}", explanation))
 
-        heading = f"Q{n}. {letter}) {answer}"
-        h_font_size = 30 if count <= 4 else 27
-        e_font_size = 27 if count <= 4 else 24
+    font_size = 25
+    while font_size >= 15:
+        sample_font_text = "తెలుగు" if lang == "te" else ("व्याख्या" if lang == "hi" else "Explanation")
+        f = text_font(sample_font_text, font_size)
+        lines = []
+        for heading, explanation in body:
+            lines.append((heading, wrap_text(d, heading, f, 930)))
+            lines.append((explanation, wrap_text(d, explanation, f, 930)))
+        needed = sum(max(1, len(v)) * int(font_size * 1.26) + (8 if j % 2 == 0 else 4)
+                     for j, (_, v) in enumerate(lines))
+        if needed <= 800:
+            break
+        font_size -= 2
 
-        hf = text_font(heading, h_font_size)
-        ef = text_font(explanation, e_font_size)
-
-        h_lines = wrap_text(d, heading, hf, 910)
-        e_lines = wrap_text(d, explanation, ef, 910)
-
-        h_lh = int(h_font_size * 1.35)
-        e_lh = int(e_font_size * 1.42)
-        needed_h = 28 + len(h_lines) * h_lh + 10 + len(e_lines) * e_lh + 24
-
-        # Shrink slightly only if needed to fit safely
-        while needed_h > max_card_h and e_font_size > 19:
-            e_font_size -= 1
-            h_font_size = max(22, h_font_size - 1)
-            hf = text_font(heading, h_font_size)
-            ef = text_font(explanation, e_font_size)
-            h_lines = wrap_text(d, heading, hf, 910)
-            e_lines = wrap_text(d, explanation, ef, 910)
-            h_lh = int(h_font_size * 1.32)
-            e_lh = int(e_font_size * 1.38)
-            needed_h = 28 + len(h_lines) * h_lh + 10 + len(e_lines) * e_lh + 24
-
-        card_h = min(max_card_h, max(120, needed_h))
-        rounded(d, (56, y, W - 56, y + card_h), 24, WHITE, outline=BORDER, width=3)
-        rounded(d, (56, y + 14, 70, y + card_h - 14), 7, NAVY)
-
-        ty = y + 18
-        for line in h_lines:
-            draw_mixed_text(d, (92, ty), line, hf, fill=NAVY)
-            ty += h_lh
-        ty += 8
-        for line in e_lines:
-            draw_mixed_text(d, (92, ty), line, ef, fill=INK)
-            ty += e_lh
-
-        y += card_h + card_gap
+    y = 406
+    for idx, (raw, wrapped_lines) in enumerate(lines):
+        is_heading = idx % 2 == 0
+        color = NAVY if is_heading else INK
+        fnt = text_font(raw, font_size + (1 if is_heading else 0))
+        for line in wrapped_lines:
+            draw_mixed_text(d, (68, y), line, fnt, fill=color)
+            y += int(font_size * 1.26)
+        y += 8 if is_heading else 12
 
     if total_parts > 1:
         part = f"Part {part_no}/{total_parts}"
-        d.text((W - 230, 1255), part, font=en(25), fill=NAVY2)
+        d.text((W - 230, 1245), part, font=en(25), fill=NAVY2)
     return img
-
 
 def validate_quiz(quiz):
     questions = quiz.get("questions")
@@ -831,10 +741,7 @@ def render_slides(quiz):
     total_parts = len(groups)
     global_question_number = 1
     for part_index, group in enumerate(groups, 1):
-        question_start = sum(len(g) for g in groups[:part_index - 1]) + 1
-        mid = (len(group) + 1) // 2
-        ans_groups = [g for g in (group[:mid], group[mid:]) if g]
-        total_slides = 1 + len(group) + len(ans_groups)
+        total_slides = len(group) + 2  # cover + questions + answers
         names = []
         cover_name = f"part{part_index:02d}_cover.jpg"
         cover_slide(quiz, part_index, total_parts, 1, total_slides).save(
@@ -846,15 +753,11 @@ def render_slides(quiz):
                 os.path.join(OUT_DIR, name), "JPEG", quality=94, optimize=True)
             names.append(name)
             global_question_number += 1
-        for ans_idx, ans_group in enumerate(ans_groups, 1):
-            answer_name = f"part{part_index:02d}_answers_{ans_idx}.jpg"
-            ans_start = question_start if ans_idx == 1 else question_start + mid
-            slide_num = 1 + len(group) + ans_idx
-            answers_slide(
-                ans_group, ans_start, part_index, total_parts,
-                slide_num, total_slides, answer_part=ans_idx, total_answer_parts=len(ans_groups)
-            ).save(os.path.join(OUT_DIR, answer_name), "JPEG", quality=94, optimize=True)
-            names.append(answer_name)
+        question_start = sum(len(g) for g in groups[:part_index - 1]) + 1
+        answer_name = f"part{part_index:02d}_answers.jpg"
+        answers_slide(group, question_start, part_index, total_parts, total_slides, total_slides).save(
+            os.path.join(OUT_DIR, answer_name), "JPEG", quality=94, optimize=True)
+        names.append(answer_name)
         all_batches.append({"part": part_index, "question_start": question_start,
                             "question_end": question_start + len(group) - 1, "slides": names})
     return all_batches
@@ -926,10 +829,7 @@ def graph_get(path, token, **params):
         timeout=60
     )
 
-    try:
-        data = response.json()
-    except ValueError:
-        raise RuntimeError(f"Graph API returned non-JSON response ({response.status_code}).")
+    data = response.json()
 
     if response.status_code >= 400 or "error" in data:
         raise RuntimeError(
@@ -1034,16 +934,6 @@ def post_instagram_batch(quiz, batch, total_parts, token):
 
 
 def cmd_post():
-    def cmd_post():
-    skip_dates = {
-        d.strip() for d in os.getenv("SKIP_POST_DATES", "").split(",") if d.strip()
-    }
-    if TODAY in skip_dates:
-        print(f"Skipping post for {TODAY} (configured in SKIP_POST_DATES).")
-        return
-
-    if not os.path.isfile(QUIZ_JSON):
-        ...
     if not os.path.isfile(QUIZ_JSON):
         sys.exit(
             f"Generated quiz file not found: {QUIZ_JSON}. "
@@ -1076,8 +966,7 @@ def cmd_post():
             "question_end": question_end,
             "slides": [f"part{part_index:02d}_cover.jpg"] +
                       [f"part{part_index:02d}_q{i:03d}.jpg" for i in range(question_start, question_end + 1)] +
-                      ([f"part{part_index:02d}_answers_1.jpg"] if len(group) <= 1 else
-                       [f"part{part_index:02d}_answers_1.jpg", f"part{part_index:02d}_answers_2.jpg"])
+                      [f"part{part_index:02d}_answers.jpg"]
         })
 
         question_start = question_end + 1
@@ -1095,15 +984,7 @@ def cmd_post():
 
     total_parts = len(all_batches)
 
-    delay_seconds = int(os.getenv("POST_BATCH_DELAY_SECONDS", "300"))
-    for idx, batch in enumerate(all_batches):
-        if idx > 0 and delay_seconds > 0:
-            print(
-                f"Waiting {delay_seconds}s before publishing "
-                f"Part {batch['part']}/{total_parts}..."
-            )
-            time.sleep(delay_seconds)
-
+    for batch in all_batches:
         post_instagram_batch(
             quiz,
             batch,
