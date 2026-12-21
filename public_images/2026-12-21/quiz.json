@@ -1,0 +1,103 @@
+{
+  "questions": [
+    {
+      "q": "NCPCR ఏ చట్టం కింద ఏర్పడింది?",
+      "options": [
+        "RTE Act, 2009",
+        "CPCR Act, 2005",
+        "POCSO Act, 2012",
+        "DPDP Act, 2023"
+      ],
+      "answer_index": 1,
+      "explanation": "NCPCR అనేది Commissions for Protection of Child Rights (CPCR) Act, 2005 కింద ఏర్పడింది."
+    },
+    {
+      "q": "PESA Act, 1996 ప్రధానంగా దేనికి వర్తిస్తుంది?",
+      "options": [
+        "Sixth Schedule Areas",
+        "Fifth Schedule Areas",
+        "అన్ని పట్టణ ప్రాంతాలు",
+        "అన్ని కేంద్రపాలిత ప్రాంతాలు"
+      ],
+      "answer_index": 1,
+      "explanation": "PESA Act, 1996 ప్రధానంగా భారత రాజ్యాంగంలోని Fifth Schedule Areasకు వర్తిస్తుంది."
+    },
+    {
+      "q": "PESA ప్రకారం Scheduled Areasలో Panchayat Chairperson పోస్టులు ఎవరికీ రిజర్వ్ చేయాలి?",
+      "options": [
+        "SCలకు",
+        "OBCలకు",
+        "STలకు",
+        "మహిళలకు మాత్రమే"
+      ],
+      "answer_index": 2,
+      "explanation": "PESA ప్రకారం Scheduled Areasలో Panchayat Chairperson పోస్టులు Scheduled Tribes (ST)లకు రిజర్వ్ చేయాలి."
+    },
+    {
+      "q": "నవంబర్ 2026లో భారత Retail Inflation ఎంతగా నమోదైంది?",
+      "options": [
+        "4.17%",
+        "5.17%",
+        "6.17%",
+        "7.17%"
+      ],
+      "answer_index": 2,
+      "explanation": "నవంబర్ 2026లో భారత Retail Inflation 6.17%గా నమోదైంది."
+    },
+    {
+      "q": "Himalayan Ibex ఏ Scheduleలో ఉంది?",
+      "options": [
+        "Schedule I",
+        "Schedule II",
+        "Schedule III",
+        "Schedule IV"
+      ],
+      "answer_index": 0,
+      "explanation": "Himalayan Ibex Wildlife Protection Actలోని Schedule Iలో ఉంది."
+    },
+    {
+      "q": "భారతదేశపు మొదటి Biosphere Reserve ఏది?",
+      "options": [
+        "Nanda Devi",
+        "Nilgiri",
+        "Sundarbans",
+        "Gulf of Mannar"
+      ],
+      "answer_index": 1,
+      "explanation": "Nilgiri భారతదేశపు మొదటి Biosphere Reserve."
+    },
+    {
+      "q": "Disinflation అంటే ఏమిటి?",
+      "options": [
+        "ధరల సాధారణ స్థాయి తగ్గడం",
+        "ధరల పెరుగుదల వేగం తగ్గడం",
+        "నిరుద్యోగం పూర్తిగా తొలగడం",
+        "ఆర్థిక వృద్ధి పెరగడం"
+      ],
+      "answer_index": 1,
+      "explanation": "Disinflation అంటే ధరల పెరుగుదల వేగం (ద్రవ్యోల్బణ రేటు) తగ్గడం."
+    }
+  ],
+  "content_type": "Daily Quiz",
+  "topic": "General Knowledge",
+  "exams": [],
+  "batches": [
+    {
+      "part": 1,
+      "question_start": 1,
+      "question_end": 7,
+      "slides": [
+        "part01_cover.jpg",
+        "part01_q001.jpg",
+        "part01_q002.jpg",
+        "part01_q003.jpg",
+        "part01_q004.jpg",
+        "part01_q005.jpg",
+        "part01_q006.jpg",
+        "part01_q007.jpg",
+        "part01_answers.jpg"
+      ]
+    }
+  ],
+  "date": "2026-12-21"
+}
