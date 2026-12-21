@@ -1,68 +1,90 @@
-name: Daily GK Quiz
+name: Daily Telugu Quiz - Instagram + Facebook
 
 on:
-  workflow_dispatch:
-    inputs:
-      quiz_date:
-        description: "YYYY-MM-DD (defaults to yesterday IST)"
-        required: false
-        type: string
-      action:
-        description: "generate, post, or all"
-        required: false
-        default: "all"
-        type: string
   schedule:
-    - cron: "30 1 * * *" # 7:00 AM IST
+    - cron: "30 4 * * *"   # 10:00 IST daily
+  workflow_dispatch: {}
 
 permissions:
   contents: write
 
-jobs:
-  publish:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+concurrency:
+  group: daily-quiz
+  cancel-in-progress: false
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
+jobs:
+  quiz:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Install fonts & dependencies
+      - name: Install Telugu fonts and text shaping libraries
         run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends \
-            fonts-noto-core fonts-noto-unhinted libfreetype6-dev libharfbuzz-dev libfribidi-dev
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-core fonts-dejavu-core libraqm0 libfribidi0
 
-      - name: Generate Quiz Slides
-        env:
-          QUIZ_DATE: ${{ inputs.quiz_date }}
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Verify Telugu font rendering
+        run: |
+          python - <<'PY'
+          import glob
+          from PIL import ImageFont, features
+
+          fonts = glob.glob(
+              "/usr/share/fonts/**/*Telugu*.ttf",
+              recursive=True
+          )
+
+          print("RAQM support:", features.check("raqm"))
+          print("Telugu fonts found:", fonts)
+
+          if not fonts:
+              raise SystemExit("ERROR: Telugu font not found")
+
+          font = ImageFont.truetype(
+              fonts[0],
+              40,
+              layout_engine=ImageFont.Layout.RAQM
+          )
+
+          print("Telugu font loaded:", fonts[0])
+          print("Telugu test:", font.getbbox("తెలుగు పరీక్ష"))
+          print("SUCCESS: Telugu font loaded")
+          PY
+
+      - name: Generate quiz slides from today's user-supplied JSON
         run: python quiz_bot.py generate
 
-      - name: Commit & Push Generated Slides
+      - name: Commit slides for public Instagram image URLs
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "quiz-bot"
+          git config user.email "quiz-bot@users.noreply.github.com"
           git add public_images
-          if ! git diff --staged --quiet; then
-            git commit -m "Generate quiz slides [skip ci]"
-            git pull --rebase origin ${{ github.ref_name }}
-            git push origin ${{ github.ref_name }}
-          fi
-          sleep 5
 
-      - name: Publish Quiz Batches
+          if ! git diff --cached --quiet; then
+            git commit -m "Daily Gk slides $(date -u +%F)"
+          else
+            echo "Nothing to commit"
+          fi
+
+          git pull --rebase origin main
+          git push origin main
+
+      - name: Wait for GitHub raw images to become available
+        run: sleep 45
+
+      - name: Publish quiz to Instagram and Facebook
         env:
-          - name: Publish Quiz Batches
-        env:
-          QUIZ_DATE: ${{ inputs.quiz_date }}
-          SKIP_POST_DATES: "2026-12-20,2026-12-21"
-          POST_BATCH_DELAY_SECONDS: "300"
-          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
-          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
         run: python quiz_bot.py post
